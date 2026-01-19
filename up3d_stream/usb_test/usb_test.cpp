@@ -62,8 +62,60 @@ int usb_test(void)
 #include "libusb.h"
 #include "up3d_cmd.h"
 
+#include <iostream>
+#include <thread>
+#include <vector>
+
 #define TIMEOUT 5000        // 超时(ms)
 #define BUF_SIZE 512        // 缓冲区大小，可根据设备端点调整
+
+libusb_device_handle *gl_usbhandle;
+size_t recv_bytes = 0;
+
+using namespace std;
+
+
+void calFPS(int id){
+    std::cout << "Thread " << id << " is running." << std::endl;
+    size_t last_bytes = 0;
+    while (1) {
+        std::this_thread::sleep_for(std::chrono::seconds(1));
+        size_t current_bytes = recv_bytes;
+        size_t diff = current_bytes - last_bytes;
+        last_bytes = current_bytes;
+        double fps = diff / 1024.0; // 转换为KB/s
+        std::cout << "Thread " << id << " - Current Speed: " << fps << " KB/s" << std::endl;
+    }
+}
+
+void threadFunc(int id) {
+    std::cout << "Thread " << id << " is running." << std::endl;
+    int buf_size = 128 * 1024;
+    std::vector<uint8_t> in_buf(buf_size); // 自动管理内存
+    int transferred;
+
+    while (1) {
+        int r = libusb_bulk_transfer(gl_usbhandle,
+                                     0x83,  // IN端点
+                                     in_buf.data(),
+                                     buf_size,
+                                     &transferred,
+                                     TIMEOUT);
+        if (r == 0) {
+            //printf("Bulk IN received %d bytes\n", transferred);
+            recv_bytes += transferred;
+        } else {
+            printf("Bulk IN transfer failed: %d\n", r);
+        }
+
+        // std::this_thread::sleep_for(std::chrono::milliseconds(100)); // 调节速率
+    }
+
+    std::cout << "Thread " << id << " exiting." << std::endl;
+}
+
+
+
 void ep_test(libusb_device_handle *dev_handle)
 {
 	int r;
@@ -110,11 +162,61 @@ void ep_test(libusb_device_handle *dev_handle)
     }
 }
 
+void stream_on(libusb_device_handle *dev_handle)
+{
+	int r;
+    unsigned char out_buf[BUF_SIZE];
+    unsigned char in_buf[BUF_SIZE];
+
+    // ----- Bulk OUT 写数据 -----
+    struct up3d_cmd *pkg = (struct up3d_cmd *)out_buf;
+	pkg->header = UP3D_CMD_HEADER;
+	pkg->cmd = UP3D_CMD_STREAM_CTRL;
+	pkg->data[0] = 1; // Start streaming
+	pkg->length = 1;
+
+    int transferred;
+    r = libusb_bulk_transfer(dev_handle,
+        0x04,      
+        out_buf,
+        pkg->length + UP3D_CMD_HEADER_SIZE,
+        &transferred,
+        TIMEOUT);
+    if (r == 0) {
+        printf("Bulk OUT sent %d bytes\n", transferred);
+    }
+    else {
+        printf("Bulk OUT transfer failed: %d\n", r);
+    }
+
+    // ----- Bulk IN 读数据 -----
+    r = libusb_bulk_transfer(dev_handle,
+        0x84,     
+        in_buf,
+        BUF_SIZE,
+        &transferred,
+        TIMEOUT);
+    if (r == 0) {
+        printf("Bulk IN received %d bytes: ", transferred);
+        for (int i = 0; i < transferred; i++) {
+            printf("%02X ", in_buf[i]);
+        }
+        printf("\n");
+    }
+    else {
+        printf("Bulk IN transfer failed: %d\n", r);
+    }
+}
+
+
 int usb_test(void)
 {
     libusb_context *ctx = NULL;
     libusb_device_handle *handle;
     int r;
+
+    std::cout << "All threads finished." << std::endl;
+
 
     r = libusb_init(&ctx);
     if (r < 0) {
@@ -159,6 +261,13 @@ int usb_test(void)
     }
 
 	ep_test(handle);
+    stream_on(handle);
+
+    gl_usbhandle = handle;
+    std::thread t1(threadFunc, 1);
+    std::thread t2(calFPS, 2);
+    t2.detach();
+    t1.join();
 
     libusb_release_interface(handle, 0);
     libusb_close(handle);
