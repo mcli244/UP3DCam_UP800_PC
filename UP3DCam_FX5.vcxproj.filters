@@ -15,27 +15,24 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="UP3DCam_FX5.cpp">
-      <Filter>源文件</Filter>
-    </ClCompile>
-    <ClCompile Include="usb_test.cpp">
-      <Filter>源文件</Filter>
-    </ClCompile>
+    <ClInclude Include="up3d_stream\comm\libusb.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="up3d_stream\comm\up3d_cmd.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <Library Include="libusb-1.0.lib">
+    <Library Include="up3d_stream\comm\libusb-1.0.lib">
       <Filter>源文件</Filter>
     </Library>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="libusb.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="usb_test.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="up3d_cmd.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
+    <ClCompile Include="up3d_stream\usb_test\usb_test.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="up3d_stream\UP3DCam_FX5.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
   </ItemGroup>
 </Project>
