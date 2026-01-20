@@ -66,14 +66,20 @@ int usb_test(void)
 #include <thread>
 #include <vector>
 
+#include "Up3dDatCircularBuffer.h"
+
 #define TIMEOUT 5000        // 超时(ms)
 #define BUF_SIZE 512        // 缓冲区大小，可根据设备端点调整
 
 libusb_device_handle *gl_usbhandle;
 size_t recv_bytes = 0;
-
 using namespace std;
+using namespace up3d;
 
+const int Up3dDatCircularBufferCNT = 30;
+const int Up3dDatCircularBufferSize = 640 * 480 * 2;
+
+std::unique_ptr<Up3dDatCircularBuffer> up3dDatCulbuf;
 
 void calFPS(int id){
     std::cout << "Thread " << id << " is running." << std::endl;
@@ -93,12 +99,18 @@ void threadFunc(int id) {
     int buf_size = 128 * 1024;
     std::vector<uint8_t> in_buf(buf_size); // 自动管理内存
     int transferred;
+    
+    std::unique_ptr<Up3dDatCircularBuffer> _up3dDatCulbuf(new Up3dDatCircularBuffer(Up3dDatCircularBufferCNT, Up3dDatCircularBufferSize));
+    up3dDatCulbuf = std::move(_up3dDatCulbuf);
+    struct up3d_dat_buf* pBuf;
+    pBuf = up3dDatCulbuf->getBuffer();
 
     while (1) {
+        
         int r = libusb_bulk_transfer(gl_usbhandle,
                                      0x83,  // IN端点
-                                     in_buf.data(),
-                                     buf_size,
+                                     pBuf->buf,
+                                     pBuf->bufSize,
                                      &transferred,
                                      TIMEOUT);
         if (r == 0) {

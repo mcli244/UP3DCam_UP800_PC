@@ -131,6 +131,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="up3d_stream\comm\libusb.h" />
+    <ClInclude Include="up3d_stream\comm\Up3dDatCircularBuffer.h" />
     <ClInclude Include="up3d_stream\comm\up3d_cmd.h" />
   </ItemGroup>
   <ItemGroup>

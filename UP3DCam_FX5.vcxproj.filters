@@ -21,6 +21,9 @@
     <ClInclude Include="up3d_stream\comm\up3d_cmd.h">
       <Filter>头文件</Filter>
     </ClInclude>
+    <ClInclude Include="up3d_stream\comm\Up3dDatCircularBuffer.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <Library Include="up3d_stream\comm\libusb-1.0.lib">
