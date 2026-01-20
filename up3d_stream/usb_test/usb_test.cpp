@@ -90,7 +90,28 @@ void calFPS(int id){
         size_t diff = current_bytes - last_bytes;
         last_bytes = current_bytes;
         double fps = diff / 1024.0; // 转换为KB/s
-        std::cout << "Thread " << id << " - Current Speed: " << fps << " KB/s" << std::endl;
+        std::cout << "Thread " << id << " - Current Speed: " 
+            << fps << " KB/s" 
+            <<  " BufferCntMax" << up3dDatCulbuf->getUesedCntMax() 
+            << " BufferCnt" << up3dDatCulbuf->getUesedCnt()
+            << std::endl;
+    }
+}
+
+void consume(int id){
+    std::cout << "Thread " << id << " is running." << std::endl;
+    struct up3d_dat_buf* pBuf;
+    //std::this_thread::sleep_for(std::chrono::milliseconds(200));
+    while(1){
+        pBuf = up3dDatCulbuf->popBuffer();
+        if(pBuf){
+            // 处理数据
+            // printf("Consumed buffer of size: %d\n", pBuf->bufSize);
+            up3dDatCulbuf->putBuffer(pBuf);
+        } else {
+            // 没有可用数据，稍作等待
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        }
     }
 }
 
@@ -99,14 +120,10 @@ void threadFunc(int id) {
     int buf_size = 128 * 1024;
     std::vector<uint8_t> in_buf(buf_size); // 自动管理内存
     int transferred;
-    
-    std::unique_ptr<Up3dDatCircularBuffer> _up3dDatCulbuf(new Up3dDatCircularBuffer(Up3dDatCircularBufferCNT, Up3dDatCircularBufferSize));
-    up3dDatCulbuf = std::move(_up3dDatCulbuf);
-    struct up3d_dat_buf* pBuf;
-    pBuf = up3dDatCulbuf->getBuffer();
 
+    struct up3d_dat_buf* pBuf;
     while (1) {
-        
+        pBuf = up3dDatCulbuf->getBuffer();
         int r = libusb_bulk_transfer(gl_usbhandle,
                                      0x83,  // IN端点
                                      pBuf->buf,
@@ -116,6 +133,9 @@ void threadFunc(int id) {
         if (r == 0) {
             //printf("Bulk IN received %d bytes\n", transferred);
             recv_bytes += transferred;
+            pBuf->valid = true;
+            pBuf->bufBytesUsed = transferred;
+            up3dDatCulbuf->pushBuffer(pBuf);
         } else {
             printf("Bulk IN transfer failed: %d\n", r);
         }
@@ -125,8 +145,6 @@ void threadFunc(int id) {
 
     std::cout << "Thread " << id << " exiting." << std::endl;
 }
-
-
 
 void ep_test(libusb_device_handle *dev_handle)
 {
@@ -275,9 +293,13 @@ int usb_test(void)
 	ep_test(handle);
     stream_on(handle);
 
+    std::unique_ptr<Up3dDatCircularBuffer> _up3dDatCulbuf(new Up3dDatCircularBuffer(Up3dDatCircularBufferCNT, Up3dDatCircularBufferSize));
+    up3dDatCulbuf = std::move(_up3dDatCulbuf);
     gl_usbhandle = handle;
     std::thread t1(threadFunc, 1);
     std::thread t2(calFPS, 2);
+    std::thread t3(consume, 3);
+    t3.detach();
     t2.detach();
     t1.join();
 
