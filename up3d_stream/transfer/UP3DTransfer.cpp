@@ -76,13 +76,24 @@ bool UP3DTransfer::sendCmd(uint8_t *pkg_req, uint8_t *pkg_resp, size_t timeout_m
         return false;
     }
 
-    size_t recvCnt = 0;
-    ret = usbTransfer_.receiveData(cmd_ep_, (uint8_t*)pkg_resp, cmd_buf_size_, recvCnt, timeout_ms);
-    if(UP3D_E_OK != ret){
-        LOG_E("Failed to receive command response! ECODE: %d", ret);
-        return false;
+    int retry = 0;
+    while(1){
+        size_t recvCnt = 0;
+        ret = usbTransfer_.receiveData(cmd_ep_, (uint8_t*)pkg_resp, cmd_buf_size_, recvCnt, timeout_ms);
+        if(UP3D_E_OK != ret){
+            retry++;
+            if(retry >= 3){
+                LOG_E("Failed to receive command response! ECODE: %d", ret);
+                return false;
+            }
+            LOG_W("Retry to receive command response... Retry Count: %d", retry);
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+            continue;
+        } else{
+            break;
+        }
     }
-
+        
     return true;
 }
 
@@ -108,8 +119,8 @@ bool UP3DTransfer::getComm(uint8_t cmd, uint8_t* data, size_t len){
     }
 
     if(pkg_resp->length < len){
-        LOG_E("getComm - Invalid data length! Length: %zu, Expected Length: %zu", 
-            pkg_resp->length, len);
+        LOG_E("getComm - Invalid data length! Length: %zu, Expected Length: %zu cmd: 0x%02X", 
+            pkg_resp->length, len, cmd);
         return false;
     }
 
@@ -201,11 +212,28 @@ bool UP3DTransfer::flashSelect(UP3DCmdFlashType_t type){
 }
 
 bool UP3DTransfer::flashErase(uint16_t sector_index, uint16_t sector_count){
-    struct{
-        uint16_t sector_index;
-        uint16_t sector_count;
-    }param;
-    return setComm(UP3D_CMD_FLASH_ERASE, (uint8_t*)&param, sizeof(param));
+    struct UP3DCmdPkg* pkg_req = (struct UP3DCmdPkg*)cmd_out_buf_;
+    struct UP3DCmdPkg* pkg_resp = (struct UP3DCmdPkg*)cmd_in_buf_;
+
+    pkg_req->header = UP3D_CMD_HEADER;
+    pkg_req->cmd = UP3D_CMD_FLASH_ERASE;
+    uint16_t *p = (uint16_t*)pkg_req->data;
+    p[0] = sector_index;
+    p[1] = sector_count;
+    pkg_req->length = 4;
+
+    if(false == sendCmd((uint8_t*)pkg_req, (uint8_t*)pkg_resp, 1000)){
+        LOG_E("flashErase - Failed to sendCmd ! cmd: 0x%02X", pkg_req->cmd);
+        return false;
+    }
+
+    if(pkg_resp->status != UP3D_CMD_SUCCESS){
+        LOG_E("flashErase - sendCmd failed! Status: %d, cmd: 0x%02X", 
+            (int)pkg_resp->status, pkg_req->cmd);
+        return false;
+    }
+
+    return true;
 }
 
 bool UP3DTransfer::flashWrite(uint32_t addr, uint8_t *data, uint32_t len){

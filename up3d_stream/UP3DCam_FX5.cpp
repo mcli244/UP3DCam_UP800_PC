@@ -64,6 +64,157 @@ void producer(int id) {
     LOG_I("Thread %d is exiting.", id);
 }
 
+void UP3DTransferCmdTest(void){
+    struct UP3DMPUData mpu_data;
+    struct UP3DPeripheralsStatus periph_status;
+    float temprature = 38.5;
+    uint32_t speed = 12345;
+    uint8_t type;
+    uint8_t status = 0xA5;
+    uint8_t data[1024];
+    struct UP3DVersionInfo version;
+
+    if(true == up3dTransfer.getMPUData(mpu_data)){
+        LOG_I("MPU Data: ax=%.2f ay=%.2f az=%.2f gx=%.2f gy=%.2f gz=%.2f",
+            mpu_data.accel_x, mpu_data.accel_y, mpu_data.accel_z,
+            mpu_data.gyro_x, mpu_data.gyro_y, mpu_data.gyro_z);
+    } else {
+        LOG_E("Failed to get MPU data!");
+    }
+    
+    
+    #if 1
+    if(up3dTransfer.setScannerHeaderTemprature(temprature)){
+        LOG_I("Set scanner header temperature to %.2f successfully.", temprature);
+    } else {
+        LOG_E("Failed to set scanner header temperature!");
+    }
+    
+
+    if(up3dTransfer.getScannerHeaderTemprature(temprature)){
+        LOG_I("Current scanner header temperature: %.2f", temprature);
+    } else {
+        LOG_E("Failed to get scanner header temperature!");
+    }
+    
+
+    if(up3dTransfer.setFanSpeed(speed)){
+        LOG_I("Set fan speed to %u successfully.", speed);
+    } else {
+        LOG_E("Failed to set fan speed!");
+    }
+    
+
+    if(up3dTransfer.getFanSpeed(speed)){
+        LOG_I("Current fan speed: %u", speed);
+    } else {
+        LOG_E("Failed to get fan speed!");
+    }
+    
+
+    if(up3dTransfer.getScannerHeaderType(type)){
+        LOG_I("Current scanner header type: %u", type);
+    } else {
+        LOG_E("Failed to get scanner header type!");
+    }
+    
+
+    if(up3dTransfer.getKeyStatus(status)){
+        LOG_I("Current key status: %u", status);
+    } else {
+        LOG_E("Failed to get key status!");
+    }
+    
+
+    if(up3dTransfer.setFPGAStatus(status)){
+        LOG_I("Set FPGA status to %u successfully.", status);
+    } else {
+        LOG_E("Failed to set FPGA status!");
+    }
+    
+
+    if(up3dTransfer.getFPGAStatus(status)){
+        LOG_I("Current FPGA status: %u", status);
+    } else {
+        LOG_E("Failed to get FPGA status!");
+    }
+    
+
+    if(up3dTransfer.setDLPCStatus(status)){
+        LOG_I("Set DLPC status to %u successfully.", status);
+    } else {
+        LOG_E("Failed to set DLPC status!");
+    }
+    
+
+    if(up3dTransfer.getDLPCStatus(status)){
+        LOG_I("Current DLPC status: %u", status);
+    } else {
+        LOG_E("Failed to get DLPC status!");
+    }
+    
+
+    if(up3dTransfer.getPeripheralsStatus(periph_status)){
+        LOG_I("Peripherals Status: \r\nscanner_head_temperature=%.2f \r\nfan_speed=%u \r\nscanner_head_type=%u \r\nkey_status=%u \r\nfpga_status=%u \r\ndlpc_status=%u",
+            periph_status.scanner_head_temperature,
+            periph_status.fan_speed,
+            periph_status.scanner_head_type,
+            periph_status.key_status,
+            periph_status.fpga_status,
+            periph_status.dlpc_status);
+    } else {
+        LOG_E("Failed to get peripherals status!");
+    }
+    
+
+    if(up3dTransfer.getVersionInfo(version)){
+        LOG_I("Version Info: FPGA=%02X%02X DLPC=%02X%02X FX5=%02X%02X",
+            version.fpga[0], version.fpga[1],
+            version.dlpc[0], version.dlpc[1],
+            version.fx5[0], version.fx5[1]);
+    } else {
+        LOG_E("Failed to get version info!");
+    }
+    
+
+    //FLASH -----------------------------------------------
+    if(up3dTransfer.flashSelect(UP3D_FLASH_DLPC_FIRMWARE)){
+        LOG_I("Selected DLPC firmware flash successfully.");
+    } else {
+        LOG_E("Failed to select DLPC firmware flash!");
+    }
+    
+
+    if(up3dTransfer.flashErase(0, 16)){
+        LOG_I("Erased flash successfully.");
+    } else {
+        LOG_E("Failed to erase flash!");
+    }
+    
+
+    if(up3dTransfer.flashWrite(0, data, 512)){
+        LOG_I("Wrote data to flash successfully.");
+    } else {
+        LOG_E("Failed to write data to flash!");
+    }
+    
+
+    if(up3dTransfer.flashRead(0, data, 512)){
+        LOG_I("Read data from flash successfully.");
+    } else {
+        LOG_E("Failed to read calibration data from flash!");
+    }
+    
+
+    if(up3dTransfer.flashVerify(0, 512, data, 32)){
+        LOG_I("Verified flash data successfully.");
+    } else {
+        LOG_E("Failed to verify flash data!");
+    }
+    
+
+    #endif
+}
 
 void UP3DTransferTest(void){
 
@@ -73,47 +224,18 @@ void UP3DTransferTest(void){
     }
     LOG_I("UP3DTransfer opened successfully.");
     
-    // up3dTransfer.streamCtrl(true);
-    // up3dTransfer.streamCtrl(false);
+    UP3DTransferCmdTest();
 
-    struct UP3DMPUData mpu_data;
-    struct UP3DPeripheralsStatus periph_status;
-    float temprature = 38.5;
-    uint32_t speed = 12345;
-    uint8_t type;
-    uint8_t status;
-    uint8_t data[1024];
-    struct UP3DVersionInfo version;
-
-    up3dTransfer.getMPUData(mpu_data);
-    // up3dTransfer.setScannerHeaderTemprature(temprature);
-    // up3dTransfer.getScannerHeaderTemprature(temprature);
-    // up3dTransfer.setFanSpeed(speed);
-    // up3dTransfer.getFanSpeed(speed);
-    // up3dTransfer.getScannerHeaderType(type);
-    // up3dTransfer.getKeyStatus(status);
-    // up3dTransfer.setFPGAStatus(status);
-    // up3dTransfer.getFPGAStatus(status);
-    // up3dTransfer.setDLPCStatus(status);
-    // up3dTransfer.getDLPCStatus(status);
-    // up3dTransfer.getPeripheralsStatus(periph_status);
-
-    // up3dTransfer.flashSelect(UP3D_FLASH_DLPC_FIRMWARE);
-    // up3dTransfer.flashErase(0x11, 0x22);
-    // up3dTransfer.flashWrite(0x12345678, data, 512);
-    // up3dTransfer.flashRead(0x12345678, data, 512);
-    // up3dTransfer.flashVerify(0x12345678, 0x11223344, data, 32);
-
-    // up3dTransfer.getVersionInfo(version);
-
-    // std::unique_ptr<Up3dDatCircularBuffer> _up3dDatCulbuf(new Up3dDatCircularBuffer(Up3dDatCircularBufferCNT, Up3dDatCircularBufferSize));
-    // up3dDatCulbuf = std::move(_up3dDatCulbuf);
-    // std::thread t1(producer, 1);
-    // std::thread t2(calFPS, 2);
-    // std::thread t3(consumer, 3);
-    // t3.detach();
-    // t2.detach();
-    // t1.join();
+    // Start streaming
+    up3dTransfer.streamCtrl(true);
+    std::unique_ptr<Up3dDatCircularBuffer> _up3dDatCulbuf(new Up3dDatCircularBuffer(Up3dDatCircularBufferCNT, Up3dDatCircularBufferSize));
+    up3dDatCulbuf = std::move(_up3dDatCulbuf);
+    std::thread t1(producer, 1);
+    std::thread t2(calFPS, 2);
+    std::thread t3(consumer, 3);
+    t3.detach();
+    t2.detach();
+    t1.join();
 
     if(false == up3dTransfer.close()){
         LOG_E("Failed to close UP3DTransfer!");
