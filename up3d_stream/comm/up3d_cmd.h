@@ -27,6 +27,46 @@ typedef enum
     UP3D_FLASH_BUSINESS_INFO    = 0x03
 } UP3DCmdFlashType_t;
 
+struct UP3DCmdPkg
+{
+    uint16_t header;
+    uint8_t  cmd;
+    uint8_t  status;
+    uint16_t length;
+    uint8_t  data[1];
+};
+
+struct UP3DPeripheralsStatus
+{
+    float scanner_head_temperature;
+    uint32_t fan_speed;
+    uint8_t scanner_head_type;
+    uint8_t key_status;
+    uint8_t fpga_status;
+    uint8_t dlpc_status;
+};
+
+struct UP3DMPUData
+{
+    float accel_x;
+    float accel_y;
+    float accel_z;
+    float gyro_x;
+    float gyro_y;
+    float gyro_z;
+};
+
+/********************************************
+ * Byte[0]:0x18 = 24 年
+ * Byte[1]:0x93 = 9月第3周
+ *********************************************/
+struct UP3DVersionInfo
+{
+    uint8_t fpga[2];
+    uint8_t dlpc[2];
+    uint8_t fx5[2];
+};
+
 typedef enum
 {
     // 0x00 - 0x0F: reserved
@@ -62,17 +102,6 @@ typedef enum
 
     UP3D_CMD_TEST                           = 0xFF,
 } UP3DCmdCode_t;
-
-
-struct up3d_cmd
-{
-    uint16_t header;
-    uint8_t  cmd;
-    uint8_t  status;
-    uint16_t length;
-    uint8_t  data[1];
-};
-
 
 
 #endif /*__UP3D_CMD_H__*/

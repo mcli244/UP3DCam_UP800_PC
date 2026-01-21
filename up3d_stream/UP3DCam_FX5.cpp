@@ -18,7 +18,7 @@ UP3DTransfer up3dTransfer;
 size_t recv_bytes = 0;
 
 void calFPS(int id){
-    LOG(INFO) << "Thread " << id << " is running.";
+    LOG_I("Thread %d is running.", id);
     size_t last_bytes = 0;
     while (1) {
         std::this_thread::sleep_for(std::chrono::seconds(1));
@@ -26,15 +26,13 @@ void calFPS(int id){
         size_t diff = current_bytes - last_bytes;
         last_bytes = current_bytes;
         double fps = diff / 1024.0; 
-        LOG(INFO) << "Thread " << id << " - Current Speed: " 
-            << fps << " KB/s" 
-            <<  " BufferCntMax:" << up3dDatCulbuf->getUesedCntMax() 
-            << " BufferCnt:" << up3dDatCulbuf->getUesedCnt();
+        LOG_I("Thread %d - Current Speed: %.2f KB/s BufferCntMax:%d BufferCnt:%d", 
+            id, fps, up3dDatCulbuf->getUesedCntMax(), up3dDatCulbuf->getUesedCnt());
     }
 }
 
 void consumer(int id){
-    LOG(INFO) << "Thread " << id << " is running.";
+    LOG_I("Thread %d is running.", id);
     struct up3d_dat_buf* pBuf;
     while(1){
         pBuf = up3dDatCulbuf->popBuffer();
@@ -47,7 +45,7 @@ void consumer(int id){
 }
 
 void producer(int id) {
-    LOG(INFO) << "Thread " << id << " is running.";
+    LOG_I("Thread %d is running.", id);
 
     struct up3d_dat_buf* pBuf;
     while (1) {
@@ -59,34 +57,66 @@ void producer(int id) {
             pBuf->bufBytesUsed = r;
             up3dDatCulbuf->pushBuffer(pBuf);
         } else {
-            LOG(ERR) << "Bulk IN transfer failed: " << r;
+            LOG_E("Thread %d - Failed to read image data!", id);
         }
     }
 
-    LOG(INFO) << "Thread " << id << " finished.";
+    LOG_I("Thread %d is exiting.", id);
 }
 
 
 void UP3DTransferTest(void){
 
     if(false == up3dTransfer.open()){
-        LOG(ERR) << "Failed to open UP3DTransfer!";
+        LOG_E("Failed to open UP3DTransfer!");
         return;
     }
-    LOG(INFO) << "UP3DTransfer opened successfully!";
+    LOG_I("UP3DTransfer opened successfully.");
     
-    up3dTransfer.streamCtrl(true);
-    std::unique_ptr<Up3dDatCircularBuffer> _up3dDatCulbuf(new Up3dDatCircularBuffer(Up3dDatCircularBufferCNT, Up3dDatCircularBufferSize));
-    up3dDatCulbuf = std::move(_up3dDatCulbuf);
-    std::thread t1(producer, 1);
-    std::thread t2(calFPS, 2);
-    std::thread t3(consumer, 3);
-    t3.detach();
-    t2.detach();
-    t1.join();
+    // up3dTransfer.streamCtrl(true);
+    // up3dTransfer.streamCtrl(false);
+
+    struct UP3DMPUData mpu_data;
+    struct UP3DPeripheralsStatus periph_status;
+    float temprature = 38.5;
+    uint32_t speed = 12345;
+    uint8_t type;
+    uint8_t status;
+    uint8_t data[1024];
+    struct UP3DVersionInfo version;
+
+    up3dTransfer.getMPUData(mpu_data);
+    // up3dTransfer.setScannerHeaderTemprature(temprature);
+    // up3dTransfer.getScannerHeaderTemprature(temprature);
+    // up3dTransfer.setFanSpeed(speed);
+    // up3dTransfer.getFanSpeed(speed);
+    // up3dTransfer.getScannerHeaderType(type);
+    // up3dTransfer.getKeyStatus(status);
+    // up3dTransfer.setFPGAStatus(status);
+    // up3dTransfer.getFPGAStatus(status);
+    // up3dTransfer.setDLPCStatus(status);
+    // up3dTransfer.getDLPCStatus(status);
+    // up3dTransfer.getPeripheralsStatus(periph_status);
+
+    // up3dTransfer.flashSelect(UP3D_FLASH_DLPC_FIRMWARE);
+    // up3dTransfer.flashErase(0x11, 0x22);
+    // up3dTransfer.flashWrite(0x12345678, data, 512);
+    // up3dTransfer.flashRead(0x12345678, data, 512);
+    // up3dTransfer.flashVerify(0x12345678, 0x11223344, data, 32);
+
+    // up3dTransfer.getVersionInfo(version);
+
+    // std::unique_ptr<Up3dDatCircularBuffer> _up3dDatCulbuf(new Up3dDatCircularBuffer(Up3dDatCircularBufferCNT, Up3dDatCircularBufferSize));
+    // up3dDatCulbuf = std::move(_up3dDatCulbuf);
+    // std::thread t1(producer, 1);
+    // std::thread t2(calFPS, 2);
+    // std::thread t3(consumer, 3);
+    // t3.detach();
+    // t2.detach();
+    // t1.join();
 
     if(false == up3dTransfer.close()){
-        LOG(ERR) << "Failed to close UP3DTransfer!";
+        LOG_E("Failed to close UP3DTransfer!");
         return;
     }
 }

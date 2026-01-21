@@ -18,7 +18,7 @@ void USBTransfer::getEndpointsDesc(void)
 
     int r = libusb_get_active_config_descriptor(dev_, &config_);
     if (r != 0) {
-        LOG(ERR) << "Get config failed: " << r;
+        LOG_E("Get config failed: %d", r);
         return;
     }
 
@@ -87,18 +87,14 @@ bool USBTransfer::openDevice(uint16_t vid, uint16_t pid){
     // 注意在WINDOWS下要卸载原来的CYUSB驱动并安装libusb驱动才行
     handle_ = libusb_open_device_with_vid_pid(ctx_, vid, pid);	
     if (!handle_) {
-        LOG(ERR) << "Device not found (VID: 0x"
-         << std::uppercase << std::hex << vid
-         << ", PID: 0x"
-         << std::uppercase << std::hex << pid
-         << std::dec << ")";
+        LOG_E("Device not found (VID: 0x%04X, PID: 0x%04X)", vid, pid);
         libusb_exit(ctx_);
         return false;
     }
 
     r = libusb_claim_interface(handle_, 0);
     if (r != 0) {
-        LOG(ERR) << "Failed to claim interface: " << r;
+        LOG_E("Make sure the device is not used by another application or driver. RET: %d", r);
         libusb_close(handle_);
         libusb_exit(ctx_);
         return false;
@@ -107,13 +103,14 @@ bool USBTransfer::openDevice(uint16_t vid, uint16_t pid){
     dev_ = libusb_get_device(handle_);
     r = libusb_get_device_descriptor(dev_, &device_desc_);
     if (r < 0) {
-        LOG(ERR) << "Failed to get device descriptor";
+        LOG_E("libusb_get_device_descriptor failed: %d", r);
     } else {
-        LOG(INFO) << "Device opened successfully!";
-        LOG(INFO) << "Vendor ID : " << std::uppercase << std::hex << device_desc_.idVendor;
-        LOG(INFO) << "Product ID: " << std::uppercase << std::hex << device_desc_.idProduct;
-        LOG(INFO) << "Num Configs: " << std::dec << (int)device_desc_.bNumConfigurations;
-        LOG(INFO) << "Device Class: " << std::uppercase << std::hex << (int)device_desc_.bDeviceClass;
+        LOG_I("Device opened successfully!");
+        LOG_I("  VID: 0x%04X", device_desc_.idVendor);
+        LOG_I("  PID: 0x%04X", device_desc_.idProduct);
+        LOG_I("  Manufacturer Index: %d", device_desc_.iManufacturer);
+        LOG_I("  Product Index: %d", device_desc_.iProduct);
+        LOG_I("  Serial Number Index: %d", device_desc_.iSerialNumber);
     }
 
     getEndpointsDesc();
@@ -147,7 +144,7 @@ UP3D_ECODE_t USBTransfer::sendData(uint8_t endpoint, uint8_t* data, size_t lengt
         &transferred,
         timeout_ms);
     if (r != 0) {
-        LOG(ERR) << "Bulk OUT transfer failed: " << r; 
+        LOG_E("Bulk OUT transfer failed: %d", r);
         return UP3D_E_FAIL;
     }
 
@@ -167,7 +164,7 @@ UP3D_ECODE_t USBTransfer::receiveData(uint8_t endpoint, uint8_t* data, size_t le
         &transferred,
         timeout_ms);
     if (r != 0) {
-        LOG(ERR) << "Bulk IN transfer failed: " << r; 
+        LOG_E("Bulk IN transfer failed: %d", r); 
         return UP3D_E_FAIL;
     }
 
