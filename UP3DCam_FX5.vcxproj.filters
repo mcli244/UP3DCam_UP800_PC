@@ -24,6 +24,18 @@
     <ClInclude Include="up3d_stream\comm\Up3dDatCircularBuffer.h">
       <Filter>头文件</Filter>
     </ClInclude>
+    <ClInclude Include="up3d_stream\transfer\USBTransfer.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="up3d_stream\comm\log_stream.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="up3d_stream\transfer\UP3DTransfer.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="up3d_stream\comm\up3d_ecode.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <Library Include="up3d_stream\comm\libusb-1.0.lib">
@@ -31,10 +43,16 @@
     </Library>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="up3d_stream\usb_test\usb_test.cpp">
+    <ClCompile Include="up3d_stream\UP3DCam_FX5.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
-    <ClCompile Include="up3d_stream\UP3DCam_FX5.cpp">
+    <ClCompile Include="up3d_stream\transfer\USBTransfer.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="up3d_stream\comm\log_stream.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="up3d_stream\transfer\UP3DTransfer.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
   </ItemGroup>

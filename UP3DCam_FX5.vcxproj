@@ -106,7 +106,7 @@
       <ConformanceMode>true</ConformanceMode>
       <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
       <PrecompiledHeaderFile>stdafx.h</PrecompiledHeaderFile>
-      <AdditionalIncludeDirectories>.\up3d_stream\usb_test;.\up3d_stream\comm;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>.\up3d_stream\transfer;.\up3d_stream\usb_test;.\up3d_stream\comm;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
@@ -131,15 +131,21 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="up3d_stream\comm\libusb.h" />
+    <ClInclude Include="up3d_stream\comm\log_stream.h" />
     <ClInclude Include="up3d_stream\comm\Up3dDatCircularBuffer.h" />
     <ClInclude Include="up3d_stream\comm\up3d_cmd.h" />
+    <ClInclude Include="up3d_stream\comm\up3d_ecode.h" />
+    <ClInclude Include="up3d_stream\transfer\UP3DTransfer.h" />
+    <ClInclude Include="up3d_stream\transfer\USBTransfer.h" />
   </ItemGroup>
   <ItemGroup>
     <Library Include="up3d_stream\comm\libusb-1.0.lib" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="up3d_stream\comm\log_stream.cpp" />
+    <ClCompile Include="up3d_stream\transfer\UP3DTransfer.cpp" />
+    <ClCompile Include="up3d_stream\transfer\USBTransfer.cpp" />
     <ClCompile Include="up3d_stream\UP3DCam_FX5.cpp" />
-    <ClCompile Include="up3d_stream\usb_test\usb_test.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
